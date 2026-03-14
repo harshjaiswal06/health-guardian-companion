@@ -1,73 +1,94 @@
-# Welcome to your Lovable project
+# Health Guardian Companion
 
-## Project info
+A personal dashboard and health assistant to help users track medical records, schedule medication reminders, monitor nutrition, and locate nearby hospitals.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Key features
 
-## How can I edit this code?
+- Patient health records and metrics dashboard
+- Medicine reminder system with scheduling
+- Nutrition planner and meal recommendations
+- Nearby hospital finder with map-based search
+- Symptom checker and health status cards
 
-There are several ways of editing your application.
+## Tech stack
 
-**Use Lovable**
+- React + TypeScript
+- Vite
+- Tailwind CSS + shadcn-ui components
+- React Router
+- Express backend (Node.js) with MongoDB models
+- GitHub Actions (CI + security scanning)
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## Quickstart (local)
 
-Changes made via Lovable will be committed automatically to this repo.
+```bash
+# 1) Clone
+git clone https://github.com/<your-org>/health-guardian-companion.git
+cd health-guardian-companion
 
-**Use your preferred IDE**
+# 2) Install dependencies
+npm install
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# 3) Start frontend dev server
 npm run dev
+
+# 4) Start backend (from backend/)
+cd backend
+npm install
+node server.js
 ```
 
-**Edit a file directly in GitHub**
+Open the frontend at `http://localhost:8080` (default Vite port).
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Backend API
 
-**Use GitHub Codespaces**
+The backend server is in `backend/server.js` and exposes routes under:
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+- `/api/auth`
+- `/api/health`
+- `/api/hospitals`
+- `/api/nutrition`
+- `/api/reminders`
 
-## What technologies are used for this project?
+## Project structure
 
-This project is built with:
+- `src/` — React app pages and components
+- `src/components/` — UI components and layout
+- `src/pages/` — app pages (HealthRecords, HospitalFinder, etc.)
+- `backend/` — Express API entry point and routes
+- `backend/src/models/` — Mongoose schema models
+- `docs/` — setup and architecture docs
+- `README.md` — project overview and run instructions
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## Documentation
 
-## How can I deploy this project?
+See `docs/setup.md` and `docs/architecture.md` for detailed instructions on setup, architecture, and API behavior.
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+## Contributing
 
-## Can I connect a custom domain to my Lovable project?
+1. Fork this repo.
+2. Create a feature branch: `git checkout -b feat/your-feature`
+3. Commit changes and push.
+4. Open a pull request with a clear summary and testing steps.
 
-Yes, you can!
+### Developer checks
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+- `npm run lint`
+- `npm run test`
+- `npm run build`
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+## Security and scanning
+
+This repo includes GitHub Actions workflows for:
+- Dependency updates via Dependabot
+- Security scanning using CodeQL
+
+## Notes
+
+- Remove local `.env` secrets and never commit API keys.
+- For production, configure proper environment values in the backend and database connection.
+
+---
+
+If this is your first time running the app, start the backend then the frontend and verify `http://localhost:8080` loads.
+
