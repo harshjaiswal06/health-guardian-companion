@@ -12,10 +12,12 @@ import {
   User,
   Menu,
   X,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "@/contexts/AuthContext";
 
 const menuItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
@@ -33,6 +35,7 @@ interface AppLayoutProps {
 const AppLayout = ({ children }: AppLayoutProps) => {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, logout } = useAuth();
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -77,12 +80,26 @@ const AppLayout = ({ children }: AppLayoutProps) => {
 
             {/* Right side */}
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="text-muted-foreground">
+              <Button variant="ghost" size="icon" className="text-muted-foreground hidden sm:flex">
                 <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />
               </Button>
-              <div className="w-8 h-8 rounded-xl bg-secondary flex items-center justify-center">
-                <User className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+              <div className="hidden sm:flex items-center gap-2 min-w-0 max-w-[160px] lg:max-w-[200px]">
+                <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                  <User className="h-4 w-4 text-primary" strokeWidth={1.5} />
+                </div>
+                <span className="truncate text-sm font-medium text-foreground" title={user?.email}>
+                  {user?.name || user?.email}
+                </span>
               </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground hidden sm:flex"
+                onClick={logout}
+                title="Sign out"
+              >
+                <LogOut className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              </Button>
               {/* Mobile hamburger */}
               <Button
                 variant="ghost"
@@ -133,6 +150,22 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                     </Link>
                   );
                 })}
+                <div className="border-t border-border/50 pt-3 mt-3">
+                  <div className="px-4 py-2 text-xs text-muted-foreground truncate">
+                    {user?.email}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      logout();
+                    }}
+                    className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  >
+                    <LogOut className="w-[18px] h-[18px]" strokeWidth={1.5} />
+                    Sign out
+                  </button>
+                </div>
               </nav>
             </motion.div>
           )}

@@ -6,20 +6,117 @@ import { Stethoscope, AlertTriangle, MapPin } from "lucide-react";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
-const mockResults = [
-  { condition: "Common Cold", likelihood: "High", risk: "low" as const },
-  { condition: "Seasonal Allergies", likelihood: "Medium", risk: "low" as const },
-  { condition: "Flu (Influenza)", likelihood: "Low", risk: "medium" as const },
-];
+type RiskLevel = "low" | "medium" | "high" | "unknown";
+
+interface DiseaseMatch {
+  name: string;
+  riskLevel: RiskLevel;
+  advice: string;
+  description?: string;
+  matchedSymptoms: string[];
+}
+
+const API_BASE = "http://127.0.0.1:8000";
 
 const SymptomChecker = () => {
   const [symptoms, setSymptoms] = useState("");
-  const [showResults, setShowResults] = useState(false);
+  const [result, setResult] = useState<DiseaseMatch | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [hospitals, setHospitals] = useState<
+    { id: string; name: string; address?: string; rating?: number | null }[]
+  >([]);
+  const [loadingHospitals, setLoadingHospitals] = useState(false);
+  const [hospitalError, setHospitalError] = useState<string | null>(null);
 
-  const riskColors = {
+  const riskColors: Record<RiskLevel, string> = {
     low: "bg-success/10 text-success",
     medium: "bg-warning/10 text-warning",
     high: "bg-destructive/10 text-destructive",
+    unknown: "bg-secondary/40 text-muted-foreground",
+  };
+
+  const handleAnalyze = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      setResult(null);
+
+      const rawParts = symptoms
+        .split(/,|\.|\n/gi)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const payloadSymptoms = rawParts.length ? rawParts : [symptoms.trim()];
+
+      const res = await fetch(`${API_BASE}/health/symptoms`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ symptoms: payloadSymptoms }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to analyze symptoms");
+      }
+
+      const data = await res.json();
+
+      const mapped: DiseaseMatch = {
+        name: data.possible_issue,
+        riskLevel: (data.risk_level || "unknown") as RiskLevel,
+        advice: data.advice,
+        description: data.description,
+        matchedSymptoms: data.matched_symptoms || [],
+      };
+
+      setResult(mapped);
+    } catch (e: any) {
+      setError(e.message || "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleFindHospitals = () => {
+    if (!navigator.geolocation) {
+      setHospitalError("Geolocation is not supported by this browser.");
+      return;
+    }
+
+    setHospitalError(null);
+    setHospitals([]);
+    setLoadingHospitals(true);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          const res = await fetch(
+            `${API_BASE}/hospitals/nearby?lat=${latitude}&lng=${longitude}&radius=5000`
+          );
+          if (!res.ok) {
+            throw new Error("Failed to fetch nearby hospitals");
+          }
+          const data = await res.json();
+          setHospitals(
+            (data.results || []).map((h: any) => ({
+              id: h.id,
+              name: h.name,
+              address: h.address,
+              rating: typeof h.rating === "number" ? h.rating : null,
+            }))
+          );
+        } catch (e: any) {
+          setHospitalError(e.message || "Could not load hospitals");
+        } finally {
+          setLoadingHospitals(false);
+        }
+      },
+      (err) => {
+        setHospitalError(err.message || "Unable to access location");
+        setLoadingHospitals(false);
+      }
+    );
   };
 
   return (
@@ -38,7 +135,7 @@ const SymptomChecker = () => {
             <h3 className="text-lg font-medium text-foreground tracking-tight">Describe Your Symptoms</h3>
           </div>
           <Textarea
-            placeholder="E.g., I've had a headache and mild fever for the past two days, with occasional sneezing..."
+            placeholder="E.g., fever, dry cough, loss of smell..."
             className="min-h-[120px] bg-secondary/20 border-transparent focus:bg-card focus:ring-2 focus:ring-primary/20 rounded-xl resize-none text-sm"
             value={symptoms}
             onChange={(e) => setSymptoms(e.target.value)}
@@ -46,15 +143,21 @@ const SymptomChecker = () => {
           <Button
             className="mt-4"
             size="lg"
-            onClick={() => setShowResults(true)}
-            disabled={!symptoms.trim()}
+            onClick={handleAnalyze}
+            disabled={!symptoms.trim() || loading}
           >
-            Analyze Symptoms
+            {loading ? "Analyzing..." : "Analyze Symptoms"}
           </Button>
         </GuardianCard>
 
+        {error && (
+          <GuardianCard className="p-4 border-destructive/40 bg-destructive/5">
+            <p className="text-sm text-destructive">{error}</p>
+          </GuardianCard>
+        )}
+
         <AnimatePresence>
-          {showResults && (
+          {result && !loading && (
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -62,27 +165,64 @@ const SymptomChecker = () => {
               transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
               className="space-y-4"
             >
-              <h3 className="text-lg font-medium text-foreground tracking-tight">Likely Causes</h3>
-              {mockResults.map((result, i) => (
-                <GuardianCard key={result.condition} className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <AlertTriangle className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
-                      <div>
-                        <p className="font-medium text-foreground">{result.condition}</p>
-                        <p className="text-sm text-muted-foreground">Likelihood: {result.likelihood}</p>
-                      </div>
+              <h3 className="text-lg font-medium text-foreground tracking-tight">Likely Cause</h3>
+              <GuardianCard className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <AlertTriangle className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
+                    <div>
+                      <p className="font-medium text-foreground">{result.name}</p>
+                      {result.description && (
+                        <p className="text-xs text-muted-foreground mt-0.5">{result.description}</p>
+                      )}
                     </div>
-                    <span className={`text-xs font-medium px-3 py-1 rounded-full ${riskColors[result.risk]}`}>
-                      {result.risk.charAt(0).toUpperCase() + result.risk.slice(1)} Risk
-                    </span>
                   </div>
-                </GuardianCard>
-              ))}
-              <Button variant="outline" className="gap-2">
+                  <span className={`text-xs font-medium px-3 py-1 rounded-full ${riskColors[result.riskLevel]}`}>
+                    {result.riskLevel.charAt(0).toUpperCase() + result.riskLevel.slice(1)} Risk
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground">{result.advice}</p>
+                {result.matchedSymptoms.length > 0 && (
+                  <p className="text-xs text-muted-foreground mt-3">
+                    Matched symptoms:{" "}
+                    <span className="font-medium">
+                      {result.matchedSymptoms.join(", ")}
+                    </span>
+                  </p>
+                )}
+              </GuardianCard>
+              <Button
+                variant="outline"
+                className="gap-2"
+                onClick={handleFindHospitals}
+                disabled={loadingHospitals}
+              >
                 <MapPin className="w-4 h-4" strokeWidth={1.5} />
-                Find Nearby Hospital
+                {loadingHospitals ? "Finding..." : "Find Nearby Hospital"}
               </Button>
+              {(hospitalError || hospitals.length > 0) && (
+                <GuardianCard className="p-4 space-y-2">
+                  {hospitalError && (
+                    <p className="text-xs text-destructive">{hospitalError}</p>
+                  )}
+                  {hospitals.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-foreground">
+                        Nearby hospitals (within ~5km):
+                      </p>
+                      <ul className="space-y-1">
+                        {hospitals.map((h) => (
+                          <li key={h.id} className="text-xs text-muted-foreground">
+                            <span className="font-medium text-foreground">{h.name}</span>
+                            {h.address && ` – ${h.address}`}
+                            {typeof h.rating === "number" && ` • ⭐ ${h.rating.toFixed(1)}`}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </GuardianCard>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

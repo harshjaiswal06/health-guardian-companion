@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    open: false, // do not auto-open browser on npm run dev
     hmr: {
       overlay: false,
     },

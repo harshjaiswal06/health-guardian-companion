@@ -3,7 +3,10 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/contexts/AuthContext";
+import ProtectedRoute from "@/components/ProtectedRoute";
 import Index from "./pages/Index.tsx";
+import Login from "./pages/Login.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import SymptomChecker from "./pages/SymptomChecker.tsx";
 import MedicineReminder from "./pages/MedicineReminder.tsx";
@@ -19,15 +22,60 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/symptoms" element={<SymptomChecker />} />
-          <Route path="/medicine" element={<MedicineReminder />} />
-          <Route path="/nutrition" element={<NutritionPlanner />} />
-          <Route path="/hospitals" element={<HospitalFinder />} />
-          <Route path="/records" element={<HealthRecords />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <Index />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/symptoms"
+              element={
+                <ProtectedRoute>
+                  <SymptomChecker />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/medicine"
+              element={
+                <ProtectedRoute>
+                  <MedicineReminder />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/nutrition"
+              element={
+                <ProtectedRoute>
+                  <NutritionPlanner />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/hospitals"
+              element={
+                <ProtectedRoute>
+                  <HospitalFinder />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/records"
+              element={
+                <ProtectedRoute>
+                  <HealthRecords />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

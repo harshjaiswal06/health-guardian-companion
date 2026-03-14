@@ -2,6 +2,7 @@ import AppLayout from "@/components/AppLayout";
 import GuardianCard from "@/components/GuardianCard";
 import { Apple, Droplets, Flame, Wheat } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { useEffect, useState } from "react";
 
 const nutrients = [
   { name: "Calories", current: 1450, goal: 2000, unit: "kcal", icon: Flame, color: "text-warning" },
@@ -16,7 +17,29 @@ const meals = [
   { meal: "Dinner", items: "Not logged yet", calories: 0 },
 ];
 
+const API_BASE = "http://127.0.0.1:8000";
+
 const NutritionPlanner = () => {
+  const [plan, setPlan] = useState<{ breakfast: string; lunch: string; dinner: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchPlan = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/nutrition/plan`);
+        if (!res.ok) {
+          throw new Error("Failed to load nutrition plan");
+        }
+        const data = await res.json();
+        setPlan(data);
+      } catch (e: any) {
+        setError(e.message || "Something went wrong");
+      }
+    };
+
+    fetchPlan();
+  }, []);
+
   return (
     <AppLayout>
       <div className="max-w-4xl mx-auto space-y-6">
@@ -69,6 +92,29 @@ const NutritionPlanner = () => {
             ))}
           </div>
         </GuardianCard>
+
+        {plan && (
+          <GuardianCard className="p-6" hover={false}>
+            <h3 className="text-sm font-medium text-foreground mb-3">Backend Plan (from API)</h3>
+            <ul className="text-xs text-muted-foreground space-y-1">
+              <li>
+                <span className="font-semibold text-foreground">Breakfast:</span> {plan.breakfast}
+              </li>
+              <li>
+                <span className="font-semibold text-foreground">Lunch:</span> {plan.lunch}
+              </li>
+              <li>
+                <span className="font-semibold text-foreground">Dinner:</span> {plan.dinner}
+              </li>
+            </ul>
+          </GuardianCard>
+        )}
+
+        {error && (
+          <p className="text-xs text-destructive">
+            {error}
+          </p>
+        )}
       </div>
     </AppLayout>
   );
